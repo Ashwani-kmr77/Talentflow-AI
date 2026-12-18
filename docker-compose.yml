@@ -6,7 +6,7 @@ services:
     environment:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
     ports:
-      - "8000:8000"
+      - "8001:8001"
     restart: unless-stopped
 
   backend:
@@ -15,10 +15,10 @@ services:
     env_file: .env
     environment:
       PORT: 5000
-      AI_SERVICE_URL: http://ai-service:8000
-      CORS_ORIGIN: http://localhost:5173
+      AI_SERVICE_URL: http://ai-service:8001
+      CORS_ORIGIN: http://localhost:5174
     ports:
-      - "5000:5000"
+      - "5001:5000"
     depends_on:
       - ai-service
     restart: unless-stopped
@@ -27,9 +27,9 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:5000/api
+        VITE_API_URL: http://localhost:5001/api
     ports:
-      - "5173:5173"
+      - "5174:5174"
     depends_on:
       - backend
     restart: unless-stopped

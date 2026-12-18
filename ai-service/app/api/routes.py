@@ -38,7 +38,7 @@ async def quiz(payload: QuizRequest):
 
 @router.post('/chat')
 async def chat(payload: ChatRequest):
-    try: return policy_answer(payload.message)
+    try: return policy_answer(payload.message, payload.companyPolicies)
     except Exception as exc: raise HTTPException(502, str(exc)) from exc
 
 @router.post('/workflows/interview-assist')

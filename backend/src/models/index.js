@@ -1,16 +1,29 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
 
+const companySchema = new Schema({
+  name: { type: String, required: true, trim: true },
+  slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  inviteCode: { type: String, required: true, unique: true, uppercase: true, trim: true },
+  status: { type: String, enum: ['active', 'suspended'], default: 'active' },
+  createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null }
+}, { timestamps: true });
+
+const tenantField = { type: Schema.Types.ObjectId, ref: 'Company', index: true };
+
 const userSchema = new Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
+  // admin = company owner/admin; hr = HR team member; employee = employee portal user.
   role: { type: String, enum: ['admin', 'hr', 'employee'], default: 'employee' },
+  tenantId: tenantField,
   department: { type: String, default: 'People Operations' },
   active: { type: Boolean, default: true }
 }, { timestamps: true });
 
 const jobSchema = new Schema({
+  tenantId: tenantField,
   title: { type: String, required: true, trim: true },
   department: { type: String, default: 'Engineering' },
   location: { type: String, default: 'Hybrid' },
@@ -23,6 +36,7 @@ const jobSchema = new Schema({
 }, { timestamps: true });
 
 const candidateSchema = new Schema({
+  tenantId: tenantField,
   name: { type: String, required: true, trim: true },
   email: { type: String, lowercase: true, trim: true, default: '' },
   phone: { type: String, default: '' },
@@ -41,6 +55,7 @@ const candidateSchema = new Schema({
 }, { timestamps: true });
 
 const employeeSchema = new Schema({
+  tenantId: tenantField,
   name: { type: String, required: true },
   email: { type: String, lowercase: true, default: '' },
   role: { type: String, default: 'Employee' },
@@ -53,6 +68,7 @@ const employeeSchema = new Schema({
 }, { timestamps: true });
 
 const leaveSchema = new Schema({
+  tenantId: tenantField,
   employee: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   employeeName: { type: String, required: true },
   type: { type: String, enum: ['Annual', 'Sick', 'Personal', 'Unpaid'], default: 'Annual' },
@@ -63,6 +79,7 @@ const leaveSchema = new Schema({
 }, { timestamps: true });
 
 const learningSchema = new Schema({
+  tenantId: tenantField,
   user: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   targetRole: { type: String, required: true },
   currentSkills: [{ type: String }],
@@ -70,11 +87,21 @@ const learningSchema = new Schema({
 }, { timestamps: true });
 
 const conversationSchema = new Schema({
+  tenantId: tenantField,
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   messages: [{ role: String, content: String, createdAt: { type: Date, default: Date.now } }]
 }, { timestamps: true });
 
+
+const policyDocumentSchema = new Schema({
+  tenantId: tenantField,
+  title: { type: String, required: true, trim: true, maxlength: 120 },
+  content: { type: String, required: true, maxlength: 100000 },
+  uploadedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true }
+}, { timestamps: true });
+
 const workflowSchema = new Schema({
+  tenantId: tenantField,
   title: { type: String, required: true },
   type: { type: String, enum: ['Interview', 'Onboarding', 'Notification', 'Review', 'Other'], default: 'Other' },
   description: { type: String, default: '' },
@@ -85,8 +112,14 @@ const workflowSchema = new Schema({
 }, { timestamps: true });
 
 module.exports = {
-  User: mongoose.model('User', userSchema), Job: mongoose.model('Job', jobSchema),
-  Candidate: mongoose.model('Candidate', candidateSchema), Employee: mongoose.model('Employee', employeeSchema),
-  Leave: mongoose.model('Leave', leaveSchema), LearningPath: mongoose.model('LearningPath', learningSchema),
-  Conversation: mongoose.model('Conversation', conversationSchema), Workflow: mongoose.model('Workflow', workflowSchema)
+  Company: mongoose.model('Company', companySchema),
+  User: mongoose.model('User', userSchema),
+  Job: mongoose.model('Job', jobSchema),
+  Candidate: mongoose.model('Candidate', candidateSchema),
+  Employee: mongoose.model('Employee', employeeSchema),
+  Leave: mongoose.model('Leave', leaveSchema),
+  LearningPath: mongoose.model('LearningPath', learningSchema),
+  Conversation: mongoose.model('Conversation', conversationSchema),
+  PolicyDocument: mongoose.model('PolicyDocument', policyDocumentSchema),
+  Workflow: mongoose.model('Workflow', workflowSchema)
 };

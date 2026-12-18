@@ -1,6 +1,6 @@
 import json
 from app.core.gemini import generate_text
-from app.services.rag import retrieve
+from app.services.rag import retrieve, retrieve_from_company_documents
 
 def learning_path(target_role: str, skills: list[str], level: str) -> dict:
     prompt = f"""Create a practical 4-week learning plan for someone targeting {target_role}. Current skills: {skills}. Level: {level}. Return ONLY JSON: {{"summary":"...","skillGaps":["..."],"weeks":[{{"week":1,"focus":"...","tasks":["..."],"deliverable":"..."}}],"successMetrics":["..."]}}. Provide exactly four weeks. Use achievable portfolio-oriented tasks."""
@@ -12,8 +12,10 @@ def make_quiz(topic: str, difficulty: str) -> dict:
     raw = generate_text(prompt).strip().removeprefix('```json').removesuffix('```').strip()
     return json.loads(raw)
 
-def policy_answer(message: str) -> dict:
-    sources = retrieve(message)
+def policy_answer(message: str, company_policies: list[dict] | None = None) -> dict:
+    # If this tenant has uploaded policies, retrieval uses only those documents.
+    # Otherwise, use the generic demo policy pack shipped with the application.
+    sources = retrieve_from_company_documents(message, company_policies or []) if company_policies else retrieve(message)
     context = '\n\n'.join(f"Source: {s['source']}\n{s['text']}" for s in sources)
     if not context:
         context = 'No relevant company policy document was retrieved.'

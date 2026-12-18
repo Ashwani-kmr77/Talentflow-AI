@@ -26,6 +26,7 @@ class QuizRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    companyPolicies: list[dict[str, Any]] = Field(default_factory=list)
 
 class InterviewAssistRequest(BaseModel):
     role: str = 'Software Engineer'
