@@ -1,0 +1,22 @@
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const authRoutes = require('./routes/auth');
+const hrRoutes = require('./routes/hr');
+const { corsOrigin, nodeEnv } = require('./config/env');
+const app = express();
+app.use(helmet());
+app.use(cors({ origin: corsOrigin.split(',').map(x => x.trim()), credentials: false }));
+app.use(express.json({ limit: '1mb' }));
+app.use(morgan(nodeEnv === 'production' ? 'combined' : 'dev'));
+app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 50, standardHeaders: true, legacyHeaders: false }), authRoutes);
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'talentflow-api', timestamp: new Date().toISOString() }));
+app.use('/api', hrRoutes);
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  const status = err.status || (err.name === 'ValidationError' || err.name === 'MulterError' ? 400 : 500);
+  res.status(status).json({ message: err.message || 'Unexpected server error.' });
+});
+module.exports = app;
